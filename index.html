@@ -1,347 +1,573 @@
 <!DOCTYPE html>
-<html lang="zh-HK">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SAP ECC6 Spec Builder (SD/MM/PP/FI/CO)</title>
+  <title>SAP ECC6 Spec Builder</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', '"Noto Sans TC"', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          },
+          colors: {
+            tealbtn: {
+              DEFAULT: '#84a9a8',
+              hover: '#719897'
+            }
+          }
+        }
+      }
+    };
+  </script>
   <style>
-    :root {
-      --bg: #f5f7fa;
-      --card: #ffffff;
-      --text: #18202c;
-      --muted: #5a6678;
-      --border: #dce3ec;
-      --accent: #1f7a4c;
-      --tag-bg: #e9f5ef;
-      --code-bg: #0f172a;
-      --code-text: #e2e8f0;
-    }
-    * { box-sizing: border-box; }
     body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      padding: 16px;
+      background-color: #ffffff;
+      color: #111827;
+      -webkit-font-smoothing: antialiased;
     }
-    .wrap { max-width: 1040px; margin: 0 auto; display: grid; gap: 14px; }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
+    .hairline-card {
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
       border-radius: 12px;
-      padding: 16px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
     }
-    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
-    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .badge {
-      background: var(--tag-bg);
-      color: var(--accent);
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 600;
-    }
-    textarea, select, input[type="text"] {
-      width: 100%;
-      border: 1px solid var(--border);
+    .clean-input {
+      border: 1px solid #d1d5db;
       border-radius: 8px;
-      padding: 10px;
-      font-size: 14px;
-      background: #fff;
-      color: var(--text);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
-    textarea { min-height: 96px; resize: vertical; }
-    button {
-      border: 1px solid var(--border);
-      background: #fff;
-      color: var(--text);
-      border-radius: 8px;
-      padding: 8px 12px;
-      cursor: pointer;
-      font-size: 13px;
-    }
-    button.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 12px; }
-    .scenario-list {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 6px;
-      margin-top: 8px;
-    }
-    .scenario-item {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 12.5px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 6px 8px;
-      background: var(--bg);
-    }
-    pre {
-      background: var(--code-bg);
-      color: var(--code-text);
-      padding: 12px;
-      border-radius: 8px;
-      overflow-x: auto;
-      font-size: 12.5px;
-      margin: 8px 0 0;
-    }
-    .muted { color: var(--muted); font-size: 12.5px; }
-    .match-pill {
-      display: inline-block;
-      margin: 4px 6px 0 0;
-      padding: 3px 8px;
-      border-radius: 6px;
-      background: var(--tag-bg);
-      color: var(--accent);
-      font-size: 12px;
-      cursor: pointer;
+    .clean-input:focus {
+      outline: none;
+      border-color: #84a9a8;
+      box-shadow: 0 0 0 3px rgba(132, 169, 168, 0.18);
     }
   </style>
 </head>
-<body>
-  <div class="wrap">
-    <div class="card row">
-      <div>
-        <h2 style="margin:0;">SAP ECC6 Spec Builder</h2>
-        <div class="muted">Rule-based · No live SAP access · SD / MM / PP / FI / CO (Points 1–9)</div>
+<body class="font-sans min-h-screen flex flex-col">
+
+  <!-- Toast Notification -->
+  <div
+    id="toast"
+    class="fixed bottom-5 right-5 z-50 hidden px-3.5 py-2 rounded-lg bg-slate-900 text-white text-xs font-medium shadow-lg"
+  ></div>
+
+  <!-- Slim Sticky Top Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-[#e5e7eb]">
+    <div class="max-w-[1100px] mx-auto px-5 sm:px-6 h-14 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <span class="text-[15px] font-bold tracking-tight text-slate-900">SAP ECC6 Spec Builder</span>
+        <button
+          type="button"
+          onclick="openGuide()"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+          Guide / 新手指南
+        </button>
       </div>
-      <div class="controls">
-        <span class="badge">ECC6 Compatible</span>
-        <button id="copyMdBtn">Copy Spec Markdown</button>
-        <button id="copyAbapBtn">Copy ABAP only</button>
-      </div>
+
+      <span class="inline-flex items-center px-2.5 py-1 rounded-md border border-[#e5e7eb] bg-white text-[11px] font-medium text-slate-700">
+        Rule-based · No live SAP access
+      </span>
     </div>
+  </header>
 
-    <div class="card">
-      <label><strong>Your idea</strong> <span class="muted">(Ctrl/Cmd + Enter to generate)</span></label>
-      <textarea id="ideaInput" placeholder="Describe your SAP requirement (e.g., VA01 credit check then VL01N delivery and MIGO GRN)..."></textarea>
-      <div class="muted" style="margin-top:6px;">Verify SAP fields in SE11 / SE16N. <span id="matchHints"></span></div>
+  <!-- Main Centered Container -->
+  <main class="max-w-[1100px] w-full mx-auto px-5 sm:px-6 py-8 flex-1 space-y-6">
+    <!-- Page Heading -->
+    <h1 class="text-[28px] font-bold tracking-tight text-slate-900">SAP main logic</h1>
 
-      <div class="grid-2" style="margin-top:12px;">
-        <div>
-          <label><strong>Primary Catalog scenario</strong></label>
-          <select id="primaryScenario"></select>
+    <!-- Input Card -->
+    <section class="hairline-card p-5 sm:p-6">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+        <!-- Left Column: Your idea -->
+        <div class="md:col-span-8">
+          <label for="idea" class="block text-[13px] font-semibold text-slate-900 mb-2">
+            Your idea
+          </label>
+          <textarea
+            id="idea"
+            rows="4"
+            placeholder="Describe your SAP requirement (e.g., ZGSDF009 reminder date change, VL01N delivery credit check, VA01 sales order)..."
+            class="clean-input w-full px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 resize-y leading-relaxed"
+          ></textarea>
+          <p class="mt-2 text-[12px] text-slate-500">
+            An idea is required. Results use preset rules, not a full translation. Verify SAP fields in SE11.
+          </p>
+          <p id="error-msg" class="mt-1.5 text-xs font-medium text-red-600 hidden"></p>
         </div>
-        <div>
-          <label><strong>Custom Z-Programs / Z-Tables lock</strong> <span class="muted">(comma separated)</span></label>
-          <input type="text" id="zLockInput" placeholder="e.g., ZGSDF009, ZMM_PO_CHK, ZFI_TAX_MAP" />
+
+        <!-- Right Column: Catalog scenario & buttons -->
+        <div class="md:col-span-4 space-y-3">
+          <div>
+            <label for="scenario" class="block text-[13px] font-semibold text-slate-900 mb-2">
+              Catalog scenario
+            </label>
+            <select
+              id="scenario"
+              class="clean-input w-full px-3 py-2 text-sm text-slate-900 bg-white cursor-pointer"
+            >
+              <option value="auto">Match from idea</option>
+              <option value="zgsdf009">ZGSDF009 – Picking List Reminder (LIKP-WADAT)</option>
+              <option value="delivery">SD – Delivery Creation &amp; PGI (VL01N / LIKP / LIPS)</option>
+              <option value="so">SD – Sales Order Credit Check (VA01 / VBAK / VBAP)</option>
+            </select>
+          </div>
+
+          <div class="flex flex-col items-start gap-2 pt-0.5">
+            <button
+              type="button"
+              onclick="generate()"
+              class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-[13px] font-medium text-white bg-tealbtn hover:bg-tealbtn-hover transition-colors cursor-pointer"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="16" y1="13" x2="8" y2="13"></line>
+                <line x1="16" y1="17" x2="8" y2="17"></line>
+              </svg>
+              Generate main logic
+            </button>
+
+            <div class="flex flex-col items-start gap-1.5">
+              <button
+                type="button"
+                onclick="loadExample('delivery')"
+                class="inline-flex items-center px-3.5 py-1.5 rounded-lg border border-[#d1d5db] bg-white hover:bg-slate-50 text-[13px] font-medium text-slate-800 transition-colors cursor-pointer"
+              >
+                Use delivery example
+              </button>
+              <button
+                type="button"
+                onclick="loadExample('zgsdf009')"
+                class="inline-flex items-center px-1 py-0.5 text-[12px] font-medium text-[#5d8483] hover:underline cursor-pointer"
+              >
+                Use ZGSDF009 example
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Single Clean Output Card with Language Dropdown -->
+    <section class="hairline-card p-5 sm:p-6">
+      <div class="flex items-center justify-between gap-3 mb-3 flex-wrap">
+        <div class="flex items-center gap-3">
+          <label for="lang-select" class="text-[15px] font-bold text-slate-900">
+            Main logic
+          </label>
+          <select
+            id="lang-select"
+            onchange="switchLanguage()"
+            class="clean-input px-3 py-1.5 text-[13px] font-medium text-slate-800 bg-white cursor-pointer"
+          >
+            <option value="en">English</option>
+            <option value="yue">Cantonese</option>
+            <option value="tw">Traditional Chinese (Taiwan)</option>
+          </select>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            onclick="copyCurrentLanguage(this)"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#e5e7eb] bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 transition-colors cursor-pointer"
+          >
+            <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            Copy
+          </button>
+          <button
+            type="button"
+            onclick="copyAll()"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#e5e7eb] bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 transition-colors cursor-pointer"
+          >
+            Copy All 3
+          </button>
         </div>
       </div>
 
-      <div style="margin-top:12px;">
-        <strong class="muted">Multi-scenario merge (SD / MM / PP / FI / CO):</strong>
-        <div class="scenario-list" id="multiScenarioBox"></div>
+      <textarea
+        id="out-single"
+        rows="8"
+        oninput="saveCurrentLanguageEdit()"
+        placeholder="No main logic yet."
+        class="clean-input w-full p-3.5 text-sm text-slate-800 placeholder:text-slate-400 leading-relaxed resize-y"
+      ></textarea>
+    </section>
+
+    <!-- Technical Reference Cards (BAPI Intro + ABAP Code) -->
+    <section class="grid grid-cols-1 md:grid-cols-12 gap-5">
+      <!-- Left Card: BAPI / Function Module Intro -->
+      <div class="hairline-card p-5 sm:p-6 md:col-span-5 flex flex-col">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-[15px] font-bold text-slate-900">BAPI / Function Module Intro</h2>
+        </div>
+        <div id="bapi-box" class="space-y-3 flex-1">
+          <p class="text-[13px] text-slate-500 leading-relaxed">
+            Click <strong>Use delivery example</strong> or <strong>Use ZGSDF009 example</strong>, then click <strong>Generate main logic</strong> to view recommended BAPIs and Function Modules.
+          </p>
+        </div>
       </div>
 
-      <div class="controls" style="margin-top:12px;">
-        <button class="primary" id="generateBtn">Generate main logic</button>
-        <button id="exDeliveryBtn">Use delivery example</button>
-        <button id="exZgsdBtn">Use ZGSDF009 example</button>
-        <button id="saveLockBtn">Save Z-Lock</button>
+      <!-- Right Card: ABAP Code -->
+      <div class="hairline-card p-5 sm:p-6 md:col-span-7 flex flex-col">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h2 class="text-[15px] font-bold text-slate-900">ABAP Code</h2>
+          <button
+            type="button"
+            onclick="copyCode(this)"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#e5e7eb] bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 transition-colors cursor-pointer"
+          >
+            <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            Copy Code
+          </button>
+        </div>
+        <pre
+          id="abap-box"
+          class="flex-1 rounded-lg border border-[#e5e7eb] bg-[#f8fafc] p-4 font-mono text-[12px] leading-relaxed text-slate-800 overflow-x-auto whitespace-pre"
+        >* Click "Generate main logic" to view sample ABAP code.</pre>
       </div>
-    </div>
+    </section>
+  </main>
 
-    <div class="card">
-      <div class="row">
-        <h3 style="margin:0;">Main logic &amp; Spec Skeleton</h3>
-        <select id="langSelect" style="width:auto;">
-          <option value="en">English</option>
-          <option value="yue">Cantonese</option>
-          <option value="zh-tw">Traditional Chinese (Taiwan)</option>
-        </select>
-      </div>
-      <pre id="mainLogicOut">No main logic yet.</pre>
-      <div id="skeletonOut" class="muted" style="margin-top:8px;"></div>
-    </div>
+  <!-- Minimal Footer -->
+  <footer class="max-w-[1100px] w-full mx-auto px-5 sm:px-6 pb-8 text-[12px] text-slate-400">
+    SAP ECC6 Spec Builder · Rule-based specification helper · Press Ctrl+Enter to generate
+  </footer>
 
-    <div class="grid-2">
-      <div class="card">
-        <h3 style="margin-top:0;">Field Check &amp; BAPI / FM Intro</h3>
-        <div id="bapiOut" class="muted">Generate main logic to view field checks, required parameters, and BAPIRET2 handling.</div>
+  <!-- Guide / 新手指南 Modal -->
+  <div
+    id="guide-modal"
+    class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-[1px] items-center justify-center p-4"
+    onclick="if (event.target === this) closeGuide()"
+  >
+    <div class="bg-white border border-[#e5e7eb] rounded-2xl max-w-lg w-full p-6 shadow-xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-bold text-slate-900">Guide / 新手指南</h3>
+        <button
+          type="button"
+          onclick="closeGuide()"
+          class="px-2.5 py-1 rounded-lg border border-[#e5e7eb] text-xs font-medium text-slate-600 hover:bg-slate-50 cursor-pointer"
+        >
+          Close
+        </button>
       </div>
-      <div class="card">
-        <h3 style="margin-top:0;">ABAP Code (ECC6 Safe)</h3>
-        <pre id="abapOut">* Click "Generate main logic" to view sample ABAP code.</pre>
+
+      <div class="space-y-4 text-[13px] text-slate-700 leading-relaxed">
+        <div>
+          <p class="font-semibold text-slate-900 mb-1.5">English</p>
+          <ol class="list-decimal pl-5 space-y-1">
+            <li>Enter your SAP requirement in <strong>Your idea</strong>, or click <strong>Use delivery example</strong> / <strong>Use ZGSDF009 example</strong>.</li>
+            <li>Keep <strong>Catalog scenario</strong> on <em>Match from idea</em> or pick a preset scenario.</li>
+            <li>Click <strong>Generate main logic</strong> (or press <code>Ctrl+Enter</code>).</li>
+            <li>Use the <strong>Language dropdown</strong> to switch between English, Cantonese, and Traditional Chinese (Taiwan).</li>
+            <li>Review the <strong>BAPI / Function Module Intro</strong> and copy the <strong>ABAP Code</strong> for your developer.</li>
+          </ol>
+        </div>
+
+        <div class="border-t border-[#e5e7eb] pt-3">
+          <p class="font-semibold text-slate-900 mb-1.5">廣東話</p>
+          <ol class="list-decimal pl-5 space-y-1">
+            <li>喺 <strong>Your idea</strong> 輸入需求，或者撳 <strong>Use delivery example</strong>／<strong>Use ZGSDF009 example</strong>。</li>
+            <li>保持 <strong>Catalog scenario</strong> 為自動匹配，或者自己揀選預設場景。</li>
+            <li>撳 <strong>Generate main logic</strong>（或者按 <code>Ctrl+Enter</code>）。</li>
+            <li>喺下方下拉選單切換英文、廣東話或台灣繁中（修改會各自保留）。</li>
+            <li>下方會同步顯示 <strong>BAPI / FM 簡介</strong>同埋可以一鍵複製嘅 <strong>ABAP Code</strong>。</li>
+          </ol>
+        </div>
       </div>
     </div>
   </div>
 
   <script>
-    const CATALOG = [
-      {
-        id: "ZGSDF009", module: "SD", tcode: "ZGSDF009",
-        title: "ZGSDF009 – Picking List Reminder (LIKP-WADAT)",
-        tables: ["LIKP", "LIPS"], fields: ["LIKP-VBELN", "LIKP-WADAT", "LIKP-LFART"],
-        bapi: "BAPI_OUTB_DELIVERY_CHANGE", reqParams: "DELIVERY, HEADER_DATA, HEADER_CONTROL",
-        abap: "SELECT vbeln wadat FROM likp INTO TABLE lt_likp FOR ALL ENTRIES IN lt_keys WHERE vbeln = lt_keys-vbeln."
-      },
-      {
-        id: "VL01N", module: "SD", tcode: "VL01N",
-        title: "SD – Delivery Creation & PGI (VL01N / LIKP / LIPS)",
-        tables: ["LIKP", "LIPS", "VBFA"], fields: ["LIKP-WADAT_IST", "LIPS-MATNR", "LIPS-LFIMG"],
-        bapi: "BAPI_OUTB_DELIVERY_CREATE_SLS / WS_DELIVERY_UPDATE", reqParams: "SHIP_POINT, DUE_DATE, SALES_ORDER_ITEMS",
-        abap: "CALL FUNCTION 'WS_DELIVERY_UPDATE' EXPORTING vbkok_wa = ls_vbkok delivery = lv_vbeln TABLES prot = lt_prot."
-      },
-      {
-        id: "VA01", module: "SD", tcode: "VA01",
-        title: "SD – Sales Order Credit Check (VA01 / VBAK / VBAP)",
-        tables: ["VBAK", "VBAP", "VBKD"], fields: ["VBAK-KUNNR", "VBAK-NETWR", "VBAP-WERKS"],
-        bapi: "BAPI_SALESORDER_CREATEFROMDAT2", reqParams: "ORDER_HEADER_IN, ORDER_ITEMS_IN, ORDER_PARTNERS",
-        abap: "CALL FUNCTION 'BAPI_SALESORDER_CREATEFROMDAT2' EXPORTING order_header_in = ls_hdr TABLES return = lt_ret."
-      },
-      {
-        id: "VF01", module: "SD", tcode: "VF01",
-        title: "SD – Billing Document Creation (VF01 / VBRK / VBRP)",
-        tables: ["VBRK", "VBRP"], fields: ["VBRK-VBELN", "VBRK-FKDAT", "VBRK-KUNAG"],
-        bapi: "BAPI_BILLINGDOC_CREATEMULTIPLE", reqParams: "BILLINGDATAIN, RETURN",
-        abap: "CALL FUNCTION 'BAPI_BILLINGDOC_CREATEMULTIPLE' TABLES billingdatain = lt_bill return = lt_ret."
-      },
-      {
-        id: "ME21N", module: "MM", tcode: "ME21N",
-        title: "MM – Purchase Order Validation (ME21N / EKKO / EKPO)",
-        tables: ["EKKO", "EKPO"], fields: ["EKKO-EBELN", "EKKO-LIFNR", "EKPO-MATNR"],
-        bapi: "BAPI_PO_CREATE1 / BAPI_PO_CHANGE", reqParams: "POHEADER, POITEM, POITEMX",
-        abap: "CALL FUNCTION 'BAPI_PO_CREATE1' EXPORTING poheader = ls_hdr TABLES poitem = lt_item return = lt_ret."
-      },
-      {
-        id: "MIGO", module: "MM", tcode: "MIGO",
-        title: "MM – Goods Receipt / GRN (MIGO / MKPF / MSEG)",
-        tables: ["MKPF", "MSEG"], fields: ["MSEG-EBELN", "MSEG-WERKS", "MSEG-BWART"],
-        bapi: "BAPI_GOODSMVT_CREATE", reqParams: "GOODSMVT_HEADER, GOODSMVT_CODE, GOODSMVT_ITEM",
-        abap: "CALL FUNCTION 'BAPI_GOODSMVT_CREATE' EXPORTING goodsmvt_header = ls_gmhdr goodsmvt_code = ls_gmcode TABLES goodsmvt_item = lt_gmitem return = lt_ret."
-      },
-      {
-        id: "CO01", module: "PP", tcode: "CO01 / MD04",
-        title: "PP – Production Order & MRP Check (AFKO / AFPO)",
-        tables: ["AFKO", "AFPO", "RESB"], fields: ["AFKO-AUFNR", "AFPO-MATNR", "RESB-BDMNG"],
-        bapi: "BAPI_PRODORD_CREATE / BAPI_PRODORD_RELEASE", reqParams: "ORDERDATA, RETURN",
-        abap: "SELECT aufnr matnr FROM afpo INTO TABLE lt_afpo FOR ALL ENTRIES IN lt_ord WHERE aufnr = lt_ord-aufnr."
-      },
-      {
-        id: "FB60", module: "FI", tcode: "FB60",
-        title: "FI – Vendor Invoice Posting (FB60 / BKPF / BSEG)",
-        tables: ["BKPF", "BSEG"], fields: ["BKPF-BUKRS", "BKPF-BELNR", "BSEG-HKONT"],
-        bapi: "BAPI_ACC_DOCUMENT_POST", reqParams: "DOCUMENTHEADER, ACCOUNTGL, ACCOUNT payable, CURRENCYAMOUNT",
-        abap: "CALL FUNCTION 'BAPI_ACC_DOCUMENT_POST' EXPORTING documentheader = ls_doc TABLES accountgl = lt_gl return = lt_ret."
-      },
-      {
-        id: "KS01", module: "CO", tcode: "KS01 / KSB1",
-        title: "CO – Cost Center & Actual Posting Check (CSKS / COEP)",
-        tables: ["CSKS", "COEP"], fields: ["CSKS-KOSTL", "COEP-BUKRS", "COEP-WRBTR"],
-        bapi: "BAPI_COSTCENTER_GETLIST", reqParams: "CONTROLLINGAREA, COSTCENTER_LIST, RETURN",
-        abap: "SELECT kostl bukrs FROM csks INTO TABLE lt_csks WHERE kokrs = lv_kokrs AND datbi >= sy-datum."
-      }
-    ];
-
-    const LOCK_KEY = "sap_ecc6_z_locks_v1";
-    const primarySel = document.getElementById("primaryScenario");
-    const multiBox = document.getElementById("multiScenarioBox");
-    const zLockInput = document.getElementById("zLockInput");
-    const ideaInput = document.getElementById("ideaInput");
-
-    CATALOG.forEach(c => {
-      const opt = document.createElement("option");
-      opt.value = c.id;
-      opt.textContent = `[${c.module}] ${c.title}`;
-      primarySel.appendChild(opt);
-
-      const lbl = document.createElement("label");
-      lbl.className = "scenario-item";
-      lbl.innerHTML = `<input type="checkbox" value="${c.id}" /> <span><strong>${c.module}</strong> ${c.tcode}</span>`;
-      multiBox.appendChild(lbl);
-    });
-
-    zLockInput.value = localStorage.getItem(LOCK_KEY) || "ZGSDF009, ZMM_PO_CHK";
-    document.getElementById("saveLockBtn").onclick = () => {
-      localStorage.setItem(LOCK_KEY, zLockInput.value);
-      alert("已儲存自訂 Z* 鎖定清單");
+    // Independent storage for edits in each language
+    const LANG_OUTPUTS = { en: '', yue: '', tw: '' };
+    const LANG_PLACEHOLDERS = {
+      en: 'No main logic yet.',
+      yue: '暫時未有主要邏輯。',
+      tw: '尚未產生主要邏輯。'
     };
 
-    function scoreMatches(text) {
-      const q = text.toLowerCase();
-      return CATALOG.map(c => {
-        let score = 0;
-        if (q.includes(c.tcode.toLowerCase())) score += 60;
-        if (q.includes(c.module.toLowerCase())) score += 25;
-        c.tables.forEach(t => { if (q.includes(t.toLowerCase())) score += 20; });
-        c.title.toLowerCase().split(/\W+/).forEach(w => { if (w.length > 3 && q.includes(w)) score += 10; });
-        return { item: c, score: Math.min(99, score) };
-      }).sort((a, b) => b.score - a.score).slice(0, 3);
+    // Preset SAP ECC6 Scenarios
+    const SCENARIOS = {
+      zgsdf009: {
+        idea: 'Change the logic of reminder picking list - item level contains the reminder "如出散數，請確保每包加貼 HKMD No. &CERT_NO& 標籤一個" (form: ZGSDF009 - window "Reminder").\n\nBefore:\nLooking at delivery note actual GI date (LIKP-WADAT_IST) & compare with Manufacturer License Registration valid period\'s issue date (ZGQMT002-ISDAT) and Expiry Date (ZGQMT002-EXDAT).\n\nAfter:\nChange the actual GI date (LIKP-WADAT_IST) to planned GI date (LIKP-WADAT).',
+        en: '1. Scope: Form ZGSDF009 (window "Reminder"), item-level text "如出散數，請確保每包加貼 HKMD No. &CERT_NO& 標籤一個".\n2. Before: Compare Actual GI Date (LIKP-WADAT_IST) against Manufacturer License Registration valid period (ZGQMT002-ISDAT to ZGQMT002-EXDAT).\n3. After: Replace comparison field LIKP-WADAT_IST with Planned GI Date (LIKP-WADAT).\n4. Condition: Display the reminder when LIKP-WADAT >= ZGQMT002-ISDAT AND LIKP-WADAT <= ZGQMT002-EXDAT.\n5. Verification: Confirm both fields in SE11 and test print a delivery note with a blank WADAT_IST and valid WADAT.',
+        yue: '1. 範圍：Form ZGSDF009（「Reminder」window），item level 提示「如出散數，請確保每包加貼 HKMD No. &CERT_NO& 標籤一個」。\n2. 改動前：用實際出庫日（LIKP-WADAT_IST）對比生產商牌照有效期（ZGQMT002-ISDAT 至 ZGQMT002-EXDAT）。\n3. 改動後：將對比欄位由 LIKP-WADAT_IST 改做計劃出庫日（LIKP-WADAT）。\n4. 顯示條件：當 LIKP-WADAT 介乎 ISDAT 同 EXDAT 之間，就顯示提醒文字。\n5. 驗證：喺 SE11 確認欄位，並測試列印一張未過帳（WADAT_IST 係空）但有 WADAT 嘅交貨單。',
+        tw: '1. 範圍：表單 ZGSDF009（視窗 "Reminder"），項目層級提醒「如出散數，請確保每包加貼 HKMD No. &CERT_NO& 標籤一個」。\n2. 修改前：使用實際出貨日（LIKP-WADAT_IST）比對製造商許可證有效期間（ZGQMT002-ISDAT 至 ZGQMT002-EXDAT）。\n3. 修改後：將比對欄位由 LIKP-WADAT_IST 變更為預計出貨日（LIKP-WADAT）。\n4. 顯示條件：當 LIKP-WADAT 介於 ZGQMT002-ISDAT 與 ZGQMT002-EXDAT 之間時，顯示該提醒訊息。\n5. 驗證方式：於 SE11 確認欄位定義，並測試列印尚未過帳（WADAT_IST 為空）但具預計出貨日之交貨單。',
+        bapis: [
+          {
+            name: 'Direct Print Program Change (ZGSDF009)',
+            role: 'Primary Approach',
+            desc: 'Since ZGSDF009 reads LIKP and ZGQMT002 directly, the cleanest solution is updating the SELECT/IF date comparison in the ZGSDF009 print program.'
+          },
+          {
+            name: 'BAPI_OUTB_DELIVERY_GETDETAIL',
+            role: 'Optional Read BAPI',
+            desc: 'Standard SAP BAPI to read outbound delivery header and item details (including planned/actual GI dates) if exposing this logic externally.'
+          }
+        ],
+        abap: `* Form: ZGSDF009 - Window "Reminder"
+* Change: Compare Planned GI Date (LIKP-WADAT) instead of Actual GI Date (LIKP-WADAT_IST)
+
+DATA: lv_wadat    TYPE likp-wadat,
+      lv_cert_no  TYPE zgqmt002-cert_no,
+      lv_show_rem TYPE abap_bool.
+
+SELECT SINGLE wadat
+  INTO lv_wadat
+  FROM likp
+  WHERE vbeln = ls_header-vbeln.
+
+" --- BEFORE ---
+" IF ls_likp-wadat_ist BETWEEN ls_zgqmt002-isdat AND ls_zgqmt002-exdat.
+
+" --- AFTER ---
+SELECT SINGLE cert_no
+  INTO lv_cert_no
+  FROM zgqmt002
+  WHERE matnr = ls_item-matnr
+    AND isdat <= lv_wadat
+    AND exdat >= lv_wadat.
+
+IF sy-subrc = 0.
+  lv_show_rem = abap_true.
+  " Output: 如出散數，請確保每包加貼 HKMD No. &lv_cert_no& 標籤一個
+ELSE.
+  CLEAR: lv_show_rem, lv_cert_no.
+ENDIF.`
+      },
+      delivery: {
+        idea: 'When creating outbound delivery in VL01N/VL02N, check picking status and verify planned GI date (LIKP-WADAT) before posting goods issue (PGI).',
+        en: '1. Read outbound delivery header (LIKP) and items (LIPS) by Delivery Number (VBELN).\n2. Verify picking status (VBUK-KOSTK / VBUP-KOSTA) is completed (\'C\').\n3. Confirm Planned GI Date (LIKP-WADAT) is populated and valid.\n4. Block PGI with an error message if mandatory checks fail.',
+        yue: '1. 用交貨單號（VBELN）讀取交貨單表頭（LIKP）同明細（LIPS）。\n2. 檢查揀貨狀態（VBUK-KOSTK／VBUP-KOSTA）係咪已完成（\'C\'）。\n3. 確認計劃出庫日（LIKP-WADAT）已填寫而且有效。\n4. 如果檢查唔過，即刻攔截 PGI 並顯示錯誤訊息。',
+        tw: '1. 依交貨單號（VBELN）讀取交貨單表頭（LIKP）與項目（LIPS）。\n2. 檢核揀貨狀態（VBUK-KOSTK／VBUP-KOSTA）是否已完成（\'C\'）。\n3. 確認預計出貨日（LIKP-WADAT）已填寫且有效。\n4. 若檢核未通過，則阻擋過帳出貨（PGI）並顯示錯誤訊息。',
+        bapis: [
+          {
+            name: 'BAPI_OUTB_DELIVERY_CHANGE',
+            role: 'Update Delivery',
+            desc: 'Standard BAPI for updating outbound delivery header or item fields (such as dates or quantities) prior to PGI.'
+          },
+          {
+            name: 'WS_DELIVERY_UPDATE',
+            role: 'Picking & PGI',
+            desc: 'Standard ECC6 Function Module used to update picking quantities and trigger Post Goods Issue programmatically.'
+          }
+        ],
+        abap: `* Sample: Read delivery & verify planned GI date and picking status
+DATA: ls_likp TYPE likp,
+      ls_vbuk TYPE vbuk,
+      lt_lips TYPE TABLE OF lips.
+
+SELECT SINGLE * INTO ls_likp
+  FROM likp
+  WHERE vbeln = p_vbeln.
+
+SELECT SINGLE * INTO ls_vbuk
+  FROM vbuk
+  WHERE vbeln = p_vbeln.
+
+IF sy-subrc = 0 AND ls_vbuk-kostk <> 'C'.
+  MESSAGE 'Picking must be completed before PGI.' TYPE 'E'.
+ENDIF.
+
+IF ls_likp-wadat IS NOT INITIAL.
+  SELECT * INTO TABLE lt_lips
+    FROM lips
+    WHERE vbeln = p_vbeln.
+ENDIF.`
+      },
+      so: {
+        idea: 'Validate customer credit limit during Sales Order creation (VA01) using VBAK and VBAP.',
+        en: '1. Trigger validation before saving a Sales Order (VA01 / VA02).\n2. Read header (VBAK) and sum item net values (VBAP-NETWR).\n3. Compare total order value against customer credit exposure (KNKK).\n4. Trigger credit block or warning message if the limit is exceeded.',
+        yue: '1. 喺儲存 Sales Order（VA01／VA02）之前觸發檢查。\n2. 讀取表頭（VBAK）並加總明細金額（VBAP-NETWR）。\n3. 將訂單總額同客戶信用額度（KNKK）對比。\n4. 若超出額度，即進行信用凍結或彈出警告訊息。',
+        tw: '1. 於儲存銷售訂單（VA01／VA02）前觸發檢核。\n2. 讀取表頭（VBAK）並加總項目淨值（VBAP-NETWR）。\n3. 將訂單總金額與客戶信用額度（KNKK）比對。\n4. 若超過額度，則執行信用凍結或顯示警告訊息。',
+        bapis: [
+          {
+            name: 'BAPI_SALESORDER_CREATEFROMDAT2',
+            role: 'Create Sales Order',
+            desc: 'Standard BAPI to create sales orders in ECC6 from external interfaces or custom programs.'
+          },
+          {
+            name: 'USEREXIT_SAVE_DOCUMENT_PREPARE',
+            role: 'Include MV45AFZZ',
+            desc: 'Classic ECC6 user exit triggered immediately before saving a sales order, ideal for custom validation checks.'
+          }
+        ],
+        abap: `* Sample: Sum SO item net value inside MV45AFZZ
+DATA: lv_total TYPE vbak-netwr,
+      ls_vbap  TYPE vbap.
+
+LOOP AT xvbap INTO ls_vbap WHERE updkz <> 'D'.
+  lv_total = lv_total + ls_vbap-netwr.
+ENDLOOP.
+
+IF lv_total > 100000.
+  MESSAGE 'Order exceeds credit review threshold.' TYPE 'W'.
+ENDIF.`
+      }
+    };
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2000);
     }
 
-    ideaInput.addEventListener("input", () => {
-      const top = scoreMatches(ideaInput.value).filter(x => x.score > 0);
-      document.getElementById("matchHints").innerHTML = top.length
-        ? "Top matches: " + top.map(x => `<span class="match-pill" data-id="${x.item.id}">${x.item.tcode} (${x.score}%)</span>`).join("")
-        : "";
-      document.querySelectorAll(".match-pill").forEach(el => {
-        el.onclick = () => { primarySel.value = el.dataset.id; generateSpec(); };
-      });
-    });
+    function detectScenario() {
+      const sel = document.getElementById('scenario').value;
+      if (sel !== 'auto') return sel;
+      const txt = document.getElementById('idea').value.toLowerCase();
+      if (txt.includes('zgsdf009') || txt.includes('zgqmt002') || txt.includes('hkmd') || txt.includes('wadat')) return 'zgsdf009';
+      if (txt.includes('va01') || txt.includes('vbak') || txt.includes('credit')) return 'so';
+      return 'delivery';
+    }
 
-    let lastMarkdown = "";
-    let lastAbap = "";
+    function loadExample(key) {
+      document.getElementById('scenario').value = key;
+      document.getElementById('idea').value = SCENARIOS[key].idea;
+      document.getElementById('error-msg').classList.add('hidden');
+    }
 
-    function generateSpec() {
-      const idea = ideaInput.value.trim();
-      if (!idea) {
-        alert("請先輸入 Your idea。");
+    function generate() {
+      const ideaText = document.getElementById('idea').value.trim();
+      const errEl = document.getElementById('error-msg');
+      if (!ideaText) {
+        errEl.textContent = 'Please enter your idea or click an example button.';
+        errEl.classList.remove('hidden');
         return;
       }
-      const checkedIds = [...multiBox.querySelectorAll("input:checked")].map(i => i.value);
-      const selectedIds = [...new Set([primarySel.value, ...checkedIds])];
-      const items = CATALOG.filter(c => selectedIds.includes(c.id));
-      const lang = document.getElementById("langSelect").value;
-      const zLocks = zLockInput.value.split(",").map(s => s.trim()).filter(Boolean);
+      errEl.classList.add('hidden');
 
-      const flow = items.map(i => `${i.module} (${i.tcode})`).join(" → ");
-      const logicText = {
-        en: `End-to-end ECC6 flow: ${flow}. Requirement: ${idea}. Validate key tables/fields before calling BAPI and check BAPIRET2 (TYPE = 'E'/'A') prior to BAPI_TRANSACTION_COMMIT.`,
-        yue: `ECC6 端到端流程：${flow}。需求：${idea}。先核對 SE11 欄位同資料類型，呼叫 BAPI 後必查 BAPIRET2（E/A 類錯誤），確認無誤先做 COMMIT。`,
-        "zh-tw": `ECC6 端到端流程：${flow}。需求：${idea}。先於 SE11 核對欄位與型別，呼叫 BAPI 後檢核 BAPIRET2（E/A 錯誤），無誤再執行 COMMIT。`
-      }[lang];
+      const key = detectScenario();
+      const data = SCENARIOS[key];
 
-      document.getElementById("mainLogicOut").textContent = logicText;
-      document.getElementById("skeletonOut").innerHTML =
-        `<strong>Spec Skeleton:</strong> Input (${items.flatMap(i => i.fields).join(", ")}) · ` +
-        `Locked Z* (${zLocks.join(", ") || "None"}) · Exception (BAPIRET2 / Locking) · Auth (S_TCODE / M_BEST_WRK)`;
+      LANG_OUTPUTS.en = data.en;
+      LANG_OUTPUTS.yue = data.yue;
+      LANG_OUTPUTS.tw = data.tw;
+      switchLanguage();
 
-      document.getElementById("bapiOut").innerHTML = items.map(i =>
-        `<div style="margin-bottom:8px;"><strong>[${i.module}] ${i.tcode}</strong><br/>` +
-        `Tables: ${i.tables.join(", ")} | Fields: ${i.fields.join(", ")}<br/>` +
-        `BAPI/FM: <code>${i.bapi}</code> (Req: ${i.reqParams})</div>`
-      ).join("");
+      document.getElementById('abap-box').textContent = data.abap;
+      document.getElementById('bapi-box').innerHTML = data.bapis.map(b => `
+        <div class="rounded-lg border border-[#e5e7eb] bg-[#f9fafb] p-3.5">
+          <div class="flex items-center flex-wrap gap-2 mb-1">
+            <span class="font-mono text-[12px] font-bold text-[#4e7a79]">${b.name}</span>
+            <span class="px-2 py-0.5 rounded bg-white border border-[#e5e7eb] text-[10px] font-medium text-slate-600">${b.role}</span>
+          </div>
+          <p class="text-[12px] text-slate-600 leading-relaxed">${b.desc}</p>
+        </div>
+      `).join('');
 
-      lastAbap = [
-        "* ECC6 Safe ABAP Draft (Check lt_keys IS NOT INITIAL before FOR ALL ENTRIES)",
-        ...items.map(i => `* --- ${i.module} ${i.tcode} ---\n${i.abap}`),
-        "IF NOT line_exists( lt_ret[ type = 'E' ] ) AND NOT line_exists( lt_ret[ type = 'A' ] ).",
-        "  CALL FUNCTION 'BAPI_TRANSACTION_COMMIT' EXPORTING wait = 'X'.",
-        "ENDIF."
-      ].join("\n");
-      document.getElementById("abapOut").textContent = lastAbap;
-
-      lastMarkdown = `# SAP ECC6 Spec (${flow})\n\n## Main Logic\n${logicText}\n\n## ABAP\n\`\`\`abap\n${lastAbap}\n\`\`\``;
+      showToast('Main logic generated.');
     }
 
-    document.getElementById("generateBtn").onclick = generateSpec;
-    document.getElementById("exDeliveryBtn").onclick = () => {
-      primarySel.value = "VL01N";
-      ideaInput.value = "Create outbound delivery from sales order, check LIKP-WADAT, post PGI and GRN in MIGO.";
-      generateSpec();
-    };
-    document.getElementById("exZgsdBtn").onclick = () => {
-      primarySel.value = "ZGSDF009";
-      ideaInput.value = "Update ZGSDF009 picking list reminder date based on LIKP-WADAT.";
-      generateSpec();
-    };
-    document.getElementById("copyMdBtn").onclick = () => navigator.clipboard?.writeText(lastMarkdown || "");
-    document.getElementById("copyAbapBtn").onclick = () => navigator.clipboard?.writeText(lastAbap || "");
-    document.getElementById("langSelect").onchange = () => { if (ideaInput.value.trim()) generateSpec(); };
-    ideaInput.addEventListener("keydown", e => {
-      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") generateSpec();
+    function saveCurrentLanguageEdit() {
+      const lang = document.getElementById('lang-select').value;
+      LANG_OUTPUTS[lang] = document.getElementById('out-single').value;
+    }
+
+    function switchLanguage() {
+      const lang = document.getElementById('lang-select').value;
+      const textarea = document.getElementById('out-single');
+      textarea.placeholder = LANG_PLACEHOLDERS[lang] || '';
+      textarea.value = LANG_OUTPUTS[lang] || '';
+    }
+
+    function writeClipboard(text) {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+
+    function copyCurrentLanguage(btn) {
+      const val = document.getElementById('out-single').value;
+      if (!val) {
+        showToast('Nothing to copy yet.');
+        return;
+      }
+      writeClipboard(val);
+      const original = btn.innerHTML;
+      btn.textContent = 'Copied';
+      setTimeout(() => { btn.innerHTML = original; }, 1200);
+      showToast('Copied to clipboard.');
+    }
+
+    function copyCode(btn) {
+      const val = document.getElementById('abap-box').textContent;
+      if (!val) return;
+      writeClipboard(val);
+      const original = btn.innerHTML;
+      btn.textContent = 'Copied';
+      setTimeout(() => { btn.innerHTML = original; }, 1200);
+      showToast('ABAP code copied.');
+    }
+
+    function copyAll() {
+      const { en, yue, tw } = LANG_OUTPUTS;
+      const abap = document.getElementById('abap-box').textContent;
+      if (!en && !yue && !tw) {
+        showToast('Generate main logic first.');
+        return;
+      }
+      const combined =
+        '=== English ===\n' + en +
+        '\n\n=== Cantonese ===\n' + yue +
+        '\n\n=== Traditional Chinese (Taiwan) ===\n' + tw +
+        '\n\n=== ABAP Code ===\n' + abap;
+      writeClipboard(combined);
+      showToast('Copied all 3 languages + ABAP code.');
+    }
+
+    function openGuide() {
+      const modal = document.getElementById('guide-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeGuide() {
+      const modal = document.getElementById('guide-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    document.getElementById('idea').addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        generate();
+      }
     });
   </script>
 </body>
