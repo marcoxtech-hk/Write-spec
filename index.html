@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SAP ECC6 Spec Builder (SD/MM/PP/FI/CO)</title>
+  <style>
+    :root {
+      --bg: #f5f7fa;
+      --card: #ffffff;
+      --text: #18202c;
+      --muted: #5a6678;
+      --border: #dce3ec;
+      --accent: #1f7a4c;
+      --tag-bg: #e9f5ef;
+      --code-bg: #0f172a;
+      --code-text: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+    }
+    .wrap { max-width: 1040px; margin: 0 auto; display: grid; gap: 14px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .badge {
+      background: var(--tag-bg);
+      color: var(--accent);
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    textarea, select, input[type="text"] {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 14px;
+      background: #fff;
+      color: var(--text);
+    }
+    textarea { min-height: 96px; resize: vertical; }
+    button {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px 12px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    button.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 12px; }
+    .scenario-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .scenario-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 8px;
+      background: var(--bg);
+    }
+    pre {
+      background: var(--code-bg);
+      color: var(--code-text);
+      padding: 12px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 12.5px;
+      margin: 8px 0 0;
+    }
+    .muted { color: var(--muted); font-size: 12.5px; }
+    .match-pill {
+      display: inline-block;
+      margin: 4px 6px 0 0;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--tag-bg);
+      color: var(--accent);
+      font-size: 12px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card row">
+      <div>
+        <h2 style="margin:0;">SAP ECC6 Spec Builder</h2>
+        <div class="muted">Rule-based · No live SAP access · SD / MM / PP / FI / CO (Points 1–9)</div>
+      </div>
+      <div class="controls">
+        <span class="badge">ECC6 Compatible</span>
+        <button id="copyMdBtn">Copy Spec Markdown</button>
+        <button id="copyAbapBtn">Copy ABAP only</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <label><strong>Your idea</strong> <span class="muted">(Ctrl/Cmd + Enter to generate)</span></label>
+      <textarea id="ideaInput" placeholder="Describe your SAP requirement (e.g., VA01 credit check then VL01N delivery and MIGO GRN)..."></textarea>
+      <div class="muted" style="margin-top:6px;">Verify SAP fields in SE11 / SE16N. <span id="matchHints"></span></div>
+
+      <div class="grid-2" style="margin-top:12px;">
+        <div>
+          <label><strong>Primary Catalog scenario</strong></label>
+          <select id="primaryScenario"></select>
+        </div>
+        <div>
+          <label><strong>Custom Z-Programs / Z-Tables lock</strong> <span class="muted">(comma separated)</span></label>
+          <input type="text" id="zLockInput" placeholder="e.g., ZGSDF009, ZMM_PO_CHK, ZFI_TAX_MAP" />
+        </div>
+      </div>
+
+      <div style="margin-top:12px;">
+        <strong class="muted">Multi-scenario merge (SD / MM / PP / FI / CO):</strong>
+        <div class="scenario-list" id="multiScenarioBox"></div>
+      </div>
+
+      <div class="controls" style="margin-top:12px;">
+        <button class="primary" id="generateBtn">Generate main logic</button>
+        <button id="exDeliveryBtn">Use delivery example</button>
+        <button id="exZgsdBtn">Use ZGSDF009 example</button>
+        <button id="saveLockBtn">Save Z-Lock</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <h3 style="margin:0;">Main logic &amp; Spec Skeleton</h3>
+        <select id="langSelect" style="width:auto;">
+          <option value="en">English</option>
+          <option value="yue">Cantonese</option>
+          <option value="zh-tw">Traditional Chinese (Taiwan)</option>
+        </select>
+      </div>
+      <pre id="mainLogicOut">No main logic yet.</pre>
+      <div id="skeletonOut" class="muted" style="margin-top:8px;"></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3 style="margin-top:0;">Field Check &amp; BAPI / FM Intro</h3>
+        <div id="bapiOut" class="muted">Generate main logic to view field checks, required parameters, and BAPIRET2 handling.</div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0;">ABAP Code (ECC6 Safe)</h3>
+        <pre id="abapOut">* Click "Generate main logic" to view sample ABAP code.</pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CATALOG = [
+      {
+        id: "ZGSDF009", module: "SD", tcode: "ZGSDF009",
+        title: "ZGSDF009 – Picking List Reminder (LIKP-WADAT)",
+        tables: ["LIKP", "LIPS"], fields: ["LIKP-VBELN", "LIKP-WADAT", "LIKP-LFART"],
+        bapi: "BAPI_OUTB_DELIVERY_CHANGE", reqParams: "DELIVERY, HEADER_DATA, HEADER_CONTROL",
+        abap: "SELECT vbeln wadat FROM likp INTO TABLE lt_likp FOR ALL ENTRIES IN lt_keys WHERE vbeln = lt_keys-vbeln."
+      },
+      {
+        id: "VL01N", module: "SD", tcode: "VL01N",
+        title: "SD – Delivery Creation & PGI (VL01N / LIKP / LIPS)",
+        tables: ["LIKP", "LIPS", "VBFA"], fields: ["LIKP-WADAT_IST", "LIPS-MATNR", "LIPS-LFIMG"],
+        bapi: "BAPI_OUTB_DELIVERY_CREATE_SLS / WS_DELIVERY_UPDATE", reqParams: "SHIP_POINT, DUE_DATE, SALES_ORDER_ITEMS",
+        abap: "CALL FUNCTION 'WS_DELIVERY_UPDATE' EXPORTING vbkok_wa = ls_vbkok delivery = lv_vbeln TABLES prot = lt_prot."
+      },
+      {
+        id: "VA01", module: "SD", tcode: "VA01",
+        title: "SD – Sales Order Credit Check (VA01 / VBAK / VBAP)",
+        tables: ["VBAK", "VBAP", "VBKD"], fields: ["VBAK-KUNNR", "VBAK-NETWR", "VBAP-WERKS"],
+        bapi: "BAPI_SALESORDER_CREATEFROMDAT2", reqParams: "ORDER_HEADER_IN, ORDER_ITEMS_IN, ORDER_PARTNERS",
+        abap: "CALL FUNCTION 'BAPI_SALESORDER_CREATEFROMDAT2' EXPORTING order_header_in = ls_hdr TABLES return = lt_ret."
+      },
+      {
+        id: "VF01", module: "SD", tcode: "VF01",
+        title: "SD – Billing Document Creation (VF01 / VBRK / VBRP)",
+        tables: ["VBRK", "VBRP"], fields: ["VBRK-VBELN", "VBRK-FKDAT", "VBRK-KUNAG"],
+        bapi: "BAPI_BILLINGDOC_CREATEMULTIPLE", reqParams: "BILLINGDATAIN, RETURN",
+        abap: "CALL FUNCTION 'BAPI_BILLINGDOC_CREATEMULTIPLE' TABLES billingdatain = lt_bill return = lt_ret."
+      },
+      {
+        id: "ME21N", module: "MM", tcode: "ME21N",
+        title: "MM – Purchase Order Validation (ME21N / EKKO / EKPO)",
+        tables: ["EKKO", "EKPO"], fields: ["EKKO-EBELN", "EKKO-LIFNR", "EKPO-MATNR"],
+        bapi: "BAPI_PO_CREATE1 / BAPI_PO_CHANGE", reqParams: "POHEADER, POITEM, POITEMX",
+        abap: "CALL FUNCTION 'BAPI_PO_CREATE1' EXPORTING poheader = ls_hdr TABLES poitem = lt_item return = lt_ret."
+      },
+      {
+        id: "MIGO", module: "MM", tcode: "MIGO",
+        title: "MM – Goods Receipt / GRN (MIGO / MKPF / MSEG)",
+        tables: ["MKPF", "MSEG"], fields: ["MSEG-EBELN", "MSEG-WERKS", "MSEG-BWART"],
+        bapi: "BAPI_GOODSMVT_CREATE", reqParams: "GOODSMVT_HEADER, GOODSMVT_CODE, GOODSMVT_ITEM",
+        abap: "CALL FUNCTION 'BAPI_GOODSMVT_CREATE' EXPORTING goodsmvt_header = ls_gmhdr goodsmvt_code = ls_gmcode TABLES goodsmvt_item = lt_gmitem return = lt_ret."
+      },
+      {
+        id: "CO01", module: "PP", tcode: "CO01 / MD04",
+        title: "PP – Production Order & MRP Check (AFKO / AFPO)",
+        tables: ["AFKO", "AFPO", "RESB"], fields: ["AFKO-AUFNR", "AFPO-MATNR", "RESB-BDMNG"],
+        bapi: "BAPI_PRODORD_CREATE / BAPI_PRODORD_RELEASE", reqParams: "ORDERDATA, RETURN",
+        abap: "SELECT aufnr matnr FROM afpo INTO TABLE lt_afpo FOR ALL ENTRIES IN lt_ord WHERE aufnr = lt_ord-aufnr."
+      },
+      {
+        id: "FB60", module: "FI", tcode: "FB60",
+        title: "FI – Vendor Invoice Posting (FB60 / BKPF / BSEG)",
+        tables: ["BKPF", "BSEG"], fields: ["BKPF-BUKRS", "BKPF-BELNR", "BSEG-HKONT"],
+        bapi: "BAPI_ACC_DOCUMENT_POST", reqParams: "DOCUMENTHEADER, ACCOUNTGL, ACCOUNT payable, CURRENCYAMOUNT",
+        abap: "CALL FUNCTION 'BAPI_ACC_DOCUMENT_POST' EXPORTING documentheader = ls_doc TABLES accountgl = lt_gl return = lt_ret."
+      },
+      {
+        id: "KS01", module: "CO", tcode: "KS01 / KSB1",
+        title: "CO – Cost Center & Actual Posting Check (CSKS / COEP)",
+        tables: ["CSKS", "COEP"], fields: ["CSKS-KOSTL", "COEP-BUKRS", "COEP-WRBTR"],
+        bapi: "BAPI_COSTCENTER_GETLIST", reqParams: "CONTROLLINGAREA, COSTCENTER_LIST, RETURN",
+        abap: "SELECT kostl bukrs FROM csks INTO TABLE lt_csks WHERE kokrs = lv_kokrs AND datbi >= sy-datum."
+      }
+    ];
+
+    const LOCK_KEY = "sap_ecc6_z_locks_v1";
+    const primarySel = document.getElementById("primaryScenario");
+    const multiBox = document.getElementById("multiScenarioBox");
+    const zLockInput = document.getElementById("zLockInput");
+    const ideaInput = document.getElementById("ideaInput");
+
+    CATALOG.forEach(c => {
+      const opt = document.createElement("option");
+      opt.value = c.id;
+      opt.textContent = `[${c.module}] ${c.title}`;
+      primarySel.appendChild(opt);
+
+      const lbl = document.createElement("label");
+      lbl.className = "scenario-item";
+      lbl.innerHTML = `<input type="checkbox" value="${c.id}" /> <span><strong>${c.module}</strong> ${c.tcode}</span>`;
+      multiBox.appendChild(lbl);
+    });
+
+    zLockInput.value = localStorage.getItem(LOCK_KEY) || "ZGSDF009, ZMM_PO_CHK";
+    document.getElementById("saveLockBtn").onclick = () => {
+      localStorage.setItem(LOCK_KEY, zLockInput.value);
+      alert("已儲存自訂 Z* 鎖定清單");
+    };
+
+    function scoreMatches(text) {
+      const q = text.toLowerCase();
+      return CATALOG.map(c => {
+        let score = 0;
+        if (q.includes(c.tcode.toLowerCase())) score += 60;
+        if (q.includes(c.module.toLowerCase())) score += 25;
+        c.tables.forEach(t => { if (q.includes(t.toLowerCase())) score += 20; });
+        c.title.toLowerCase().split(/\W+/).forEach(w => { if (w.length > 3 && q.includes(w)) score += 10; });
+        return { item: c, score: Math.min(99, score) };
+      }).sort((a, b) => b.score - a.score).slice(0, 3);
+    }
+
+    ideaInput.addEventListener("input", () => {
+      const top = scoreMatches(ideaInput.value).filter(x => x.score > 0);
+      document.getElementById("matchHints").innerHTML = top.length
+        ? "Top matches: " + top.map(x => `<span class="match-pill" data-id="${x.item.id}">${x.item.tcode} (${x.score}%)</span>`).join("")
+        : "";
+      document.querySelectorAll(".match-pill").forEach(el => {
+        el.onclick = () => { primarySel.value = el.dataset.id; generateSpec(); };
+      });
+    });
+
+    let lastMarkdown = "";
+    let lastAbap = "";
+
+    function generateSpec() {
+      const idea = ideaInput.value.trim();
+      if (!idea) {
+        alert("請先輸入 Your idea。");
+        return;
+      }
+      const checkedIds = [...multiBox.querySelectorAll("input:checked")].map(i => i.value);
+      const selectedIds = [...new Set([primarySel.value, ...checkedIds])];
+      const items = CATALOG.filter(c => selectedIds.includes(c.id));
+      const lang = document.getElementById("langSelect").value;
+      const zLocks = zLockInput.value.split(",").map(s => s.trim()).filter(Boolean);
+
+      const flow = items.map(i => `${i.module} (${i.tcode})`).join(" → ");
+      const logicText = {
+        en: `End-to-end ECC6 flow: ${flow}. Requirement: ${idea}. Validate key tables/fields before calling BAPI and check BAPIRET2 (TYPE = 'E'/'A') prior to BAPI_TRANSACTION_COMMIT.`,
+        yue: `ECC6 端到端流程：${flow}。需求：${idea}。先核對 SE11 欄位同資料類型，呼叫 BAPI 後必查 BAPIRET2（E/A 類錯誤），確認無誤先做 COMMIT。`,
+        "zh-tw": `ECC6 端到端流程：${flow}。需求：${idea}。先於 SE11 核對欄位與型別，呼叫 BAPI 後檢核 BAPIRET2（E/A 錯誤），無誤再執行 COMMIT。`
+      }[lang];
+
+      document.getElementById("mainLogicOut").textContent = logicText;
+      document.getElementById("skeletonOut").innerHTML =
+        `<strong>Spec Skeleton:</strong> Input (${items.flatMap(i => i.fields).join(", ")}) · ` +
+        `Locked Z* (${zLocks.join(", ") || "None"}) · Exception (BAPIRET2 / Locking) · Auth (S_TCODE / M_BEST_WRK)`;
+
+      document.getElementById("bapiOut").innerHTML = items.map(i =>
+        `<div style="margin-bottom:8px;"><strong>[${i.module}] ${i.tcode}</strong><br/>` +
+        `Tables: ${i.tables.join(", ")} | Fields: ${i.fields.join(", ")}<br/>` +
+        `BAPI/FM: <code>${i.bapi}</code> (Req: ${i.reqParams})</div>`
+      ).join("");
+
+      lastAbap = [
+        "* ECC6 Safe ABAP Draft (Check lt_keys IS NOT INITIAL before FOR ALL ENTRIES)",
+        ...items.map(i => `* --- ${i.module} ${i.tcode} ---\n${i.abap}`),
+        "IF NOT line_exists( lt_ret[ type = 'E' ] ) AND NOT line_exists( lt_ret[ type = 'A' ] ).",
+        "  CALL FUNCTION 'BAPI_TRANSACTION_COMMIT' EXPORTING wait = 'X'.",
+        "ENDIF."
+      ].join("\n");
+      document.getElementById("abapOut").textContent = lastAbap;
+
+      lastMarkdown = `# SAP ECC6 Spec (${flow})\n\n## Main Logic\n${logicText}\n\n## ABAP\n\`\`\`abap\n${lastAbap}\n\`\`\``;
+    }
+
+    document.getElementById("generateBtn").onclick = generateSpec;
+    document.getElementById("exDeliveryBtn").onclick = () => {
+      primarySel.value = "VL01N";
+      ideaInput.value = "Create outbound delivery from sales order, check LIKP-WADAT, post PGI and GRN in MIGO.";
+      generateSpec();
+    };
+    document.getElementById("exZgsdBtn").onclick = () => {
+      primarySel.value = "ZGSDF009";
+      ideaInput.value = "Update ZGSDF009 picking list reminder date based on LIKP-WADAT.";
+      generateSpec();
+    };
+    document.getElementById("copyMdBtn").onclick = () => navigator.clipboard?.writeText(lastMarkdown || "");
+    document.getElementById("copyAbapBtn").onclick = () => navigator.clipboard?.writeText(lastAbap || "");
+    document.getElementById("langSelect").onchange = () => { if (ideaInput.value.trim()) generateSpec(); };
+    ideaInput.addEventListener("keydown", e => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") generateSpec();
+    });
+  </script>
+</body>
+</html>
